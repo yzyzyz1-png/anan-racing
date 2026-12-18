@@ -1,13 +1,14 @@
 import * as THREE from 'three';
+import { buildRacer3DModel } from './RacerModel3D.js';
 
 function createSoftShadowTexture() {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 256;
   const ctx = c.getContext('2d');
-  const grad = ctx.createRadialGradient(128, 128, 22, 128, 128, 122);
-  grad.addColorStop(0, 'rgba(8, 10, 18, 0.72)');
-  grad.addColorStop(0.55, 'rgba(10, 12, 22, 0.42)');
+  const grad = ctx.createRadialGradient(128, 128, 28, 128, 128, 124);
+  grad.addColorStop(0, 'rgba(8, 10, 18, 0.78)');
+  grad.addColorStop(0.55, 'rgba(10, 12, 22, 0.44)');
   grad.addColorStop(1, 'rgba(10, 12, 22, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 256, 256);
@@ -21,7 +22,7 @@ function createNameplateTexture(name, color) {
   c.width = 256;
   c.height = 72;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
   ctx.beginPath();
   ctx.roundRect(12, 8, 232, 56, 18);
   ctx.fill();
@@ -43,11 +44,11 @@ function createNameplateTexture(name, color) {
 let sharedShadowTex = null;
 
 /**
- * 2.5D high-res rear-view vehicle billboard with dynamic lean, vibration,
- * ground shadow, shield bubble, and character-specific ultimate aura.
+ * Full 3D vehicle + pet driver visual rig with spinning/steering wheels,
+ * dynamic roll/pitch/drift yaw, brake lights, 3D sonic rings, and shield bubble.
  */
 export class RacerVisual {
-  constructor(racerCfg, isPlayer, scene, textureLoader, displayName = null) {
+  constructor(racerCfg, isPlayer, scene, _textureLoader, displayName = null) {
     this.cfg = racerCfg;
     this.isPlayer = isPlayer;
     this.root = new THREE.Group();
@@ -58,14 +59,9 @@ export class RacerVisual {
       sharedShadowTex = createSoftShadowTexture();
     }
 
-    const baseWidth = 3.6;
-    const baseHeight = baseWidth / racerCfg.aspect;
-    this.spriteWidth = baseWidth;
-    this.spriteHeight = baseHeight;
-
-    // Ground shadow
+    // Ground shadow matched to 3D car footprint (~2.3m wide x ~4.6m long)
     this.shadowMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(baseWidth * 1.15, 4.4),
+      new THREE.PlaneGeometry(3.1, 5.2),
       new THREE.MeshBasicMaterial({
         map: sharedShadowTex,
         transparent: true,
@@ -73,77 +69,61 @@ export class RacerVisual {
       })
     );
     this.shadowMesh.rotation.x = -Math.PI / 2;
-    this.shadowMesh.position.y = 0.05;
+    this.shadowMesh.position.y = 0.04;
     this.root.add(this.shadowMesh);
 
-    // Main car + driver billboard
-    const rearTex = textureLoader.load(racerCfg.rearImg);
-    rearTex.colorSpace = THREE.SRGBColorSpace;
-    rearTex.anisotropy = 8;
+    // Full 3D car + 3D pet driver model
+    this.model = buildRacer3DModel(racerCfg.id);
+    this.tiltPivot.add(this.model.root);
 
-    this.spriteMat = new THREE.MeshBasicMaterial({
-      map: rearTex,
-      transparent: true,
-      alphaTest: 0.04,
-      side: THREE.DoubleSide
-    });
-    this.spriteMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(baseWidth, baseHeight),
-      this.spriteMat
-    );
-    this.spriteMesh.position.y = baseHeight * 0.5 + 0.05;
-    this.tiltPivot.add(this.spriteMesh);
-
-    // Afterimage ghost planes (for Achou's golden sonic dash)
-    this.ghosts = [];
-    for (let i = 0; i < 2; i++) {
-      const gMat = new THREE.MeshBasicMaterial({
-        map: rearTex,
+    // 3D golden sonic speed rings trailing behind Achou during ultimate
+    this.sonicRings = [];
+    for (let i = 0; i < 3; i++) {
+      const rMat = new THREE.MeshBasicMaterial({
         color: 0xfbbf24,
         transparent: true,
         opacity: 0,
         depthWrite: false,
         blending: THREE.AdditiveBlending
       });
-      const gMesh = new THREE.Mesh(new THREE.PlaneGeometry(baseWidth, baseHeight), gMat);
-      gMesh.position.set(0, baseHeight * 0.5 + 0.05, 0.7 + i * 0.8);
-      gMesh.visible = false;
-      this.tiltPivot.add(gMesh);
-      this.ghosts.push(gMesh);
+      const rMesh = new THREE.Mesh(new THREE.TorusGeometry(1.55 + i * 0.16, 0.075, 8, 28), rMat);
+      rMesh.position.set(0, 0.85, 1.3 + i * 0.85);
+      rMesh.visible = false;
+      this.tiltPivot.add(rMesh);
+      this.sonicRings.push(rMesh);
     }
 
     // Shield bubble mesh
     this.shieldMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(2.35, 24, 18),
+      new THREE.SphereGeometry(2.65, 24, 18),
       new THREE.MeshBasicMaterial({
         color: 0x38bdf8,
         transparent: true,
-        opacity: 0.28,
-        wireframe: false,
+        opacity: 0.25,
         depthWrite: false,
         blending: THREE.AdditiveBlending
       })
     );
-    this.shieldMesh.position.y = baseHeight * 0.48;
+    this.shieldMesh.position.y = 1.05;
     this.shieldMesh.visible = false;
     this.root.add(this.shieldMesh);
 
     this.shieldRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.42, 0.07, 10, 36),
+      new THREE.TorusGeometry(2.72, 0.07, 10, 36),
       new THREE.MeshBasicMaterial({
         color: 0xa5f3fc,
         transparent: true,
-        opacity: 0.75,
+        opacity: 0.78,
         blending: THREE.AdditiveBlending
       })
     );
-    this.shieldRing.position.y = baseHeight * 0.48;
+    this.shieldRing.position.y = 1.05;
     this.shieldRing.visible = false;
     this.root.add(this.shieldRing);
 
-    // Ultimate aura ring around car base
+    // Ultimate aura ring on asphalt
     this.ultRing = new THREE.Mesh(
-      new THREE.RingGeometry(1.75, 2.35, 32),
+      new THREE.RingGeometry(1.95, 2.55, 32),
       new THREE.MeshBasicMaterial({
         color: racerCfg.id === 'momo' ? 0x22d3ee : 0xfbbf24,
         transparent: true,
@@ -154,15 +134,15 @@ export class RacerVisual {
       })
     );
     this.ultRing.rotation.x = -Math.PI / 2;
-    this.ultRing.position.y = 0.11;
+    this.ultRing.position.y = 0.09;
     this.ultRing.visible = false;
     this.root.add(this.ultRing);
 
-    // Anan twin turbo cones
+    // Nitro / Anan twin turbo jet cones behind tailpipes
     this.jetCones = [];
     for (const side of [-0.72, 0.72]) {
       const cone = new THREE.Mesh(
-        new THREE.ConeGeometry(0.32, 1.8, 10),
+        new THREE.ConeGeometry(0.30, 1.8, 10),
         new THREE.MeshBasicMaterial({
           color: 0x38bdf8,
           transparent: true,
@@ -172,7 +152,7 @@ export class RacerVisual {
         })
       );
       cone.rotation.x = Math.PI / 2;
-      cone.position.set(side, 0.36, 1.25);
+      cone.position.set(side, 0.32, 2.38);
       cone.visible = false;
       this.tiltPivot.add(cone);
       this.jetCones.push(cone);
@@ -186,12 +166,12 @@ export class RacerVisual {
         new THREE.SpriteMaterial({ map: npTex, transparent: true, depthWrite: false })
       );
       this.nameSprite.scale.set(2.8, 0.72, 1);
-      this.nameSprite.position.set(0, baseHeight + 0.9, 0);
+      this.nameSprite.position.set(0, 2.95, 0);
       this.root.add(this.nameSprite);
     }
 
     this._basisMat = new THREE.Matrix4();
-    this._tempWorld = new THREE.Vector3();
+    this._lastTime = null;
     scene.add(this.root);
   }
 
@@ -217,35 +197,61 @@ export class RacerVisual {
     return outList;
   }
 
-  update(state, track, camera, time) {
+  update(state, track, _camera, time) {
+    const dt = this._lastTime === null ? 0.016 : Math.min(0.05, Math.max(0, time - this._lastTime));
+    this._lastTime = time;
+
     const sample = track.sampleAtS(state.s);
     this.root.position.copy(sample.pos).addScaledVector(sample.right, state.lateral);
 
-    // Orient root along track heading (+X = right, +Y = up, +Z = -flatTan)
+    // Orient root along track heading (+X = right, +Y = up, -Z = forward)
     this._basisMat.makeBasis(sample.right, sample.up, sample.flatTan.clone().negate());
     this.root.quaternion.setFromRotationMatrix(this._basisMat);
 
-    // Dynamic lean, drift yaw, spinout, and speed micro-vibration
-    const targetRoll = -state.steerVisual * 0.14 - (state.drifting ? state.driftDir * 0.12 : 0);
-    const targetYaw = (state.drifting ? -state.driftDir * 0.24 : -state.steerVisual * 0.08) + state.spinAngle;
-    const boostIntensity = state.boosting || state.ultTimer > 0 ? 1.0 : Math.max(0, (state.speed - 95) / 80);
-    const vibY = Math.sin(time * 52) * 0.025 * boostIntensity;
-    const vibX = Math.cos(time * 47) * 0.018 * boostIntensity;
+    // Dynamic lean, drift yaw, spinout, acceleration squat pitch, and micro-vibration
+    const targetRoll = -state.steerVisual * 0.11 - (state.drifting ? state.driftDir * 0.10 : 0);
+    const targetYaw = (state.drifting ? -state.driftDir * 0.28 : -state.steerVisual * 0.07) + state.spinAngle;
+    const boostIntensity = state.boosting || state.ultTimer > 0 ? 1.0 : Math.max(0, (state.speed - 70) / 60);
+    const targetPitch = boostIntensity * 0.035;
+    const vibY = Math.sin(time * 52) * 0.02 * boostIntensity;
+    const vibX = Math.cos(time * 47) * 0.014 * boostIntensity;
 
     this.tiltPivot.rotation.z += (targetRoll - this.tiltPivot.rotation.z) * 0.22;
     this.tiltPivot.rotation.y += (targetYaw - this.tiltPivot.rotation.y) * 0.22;
+    this.tiltPivot.rotation.x += (targetPitch - this.tiltPivot.rotation.x) * 0.18;
     this.tiltPivot.position.set(vibX, vibY, 0);
 
-    // Slight shadow shift matching lean
     this.shadowMesh.position.x = -this.tiltPivot.rotation.z * 1.4;
 
-    // Gentle camera-facing correction for AI cars on sharp curves so 2.5D sprite stays readable
-    if (!this.isPlayer && camera) {
-      const toCam = this._tempWorld.subVectors(camera.position, this.root.position);
-      const localZ = toCam.dot(sample.flatTan.clone().negate());
-      const localX = toCam.dot(sample.right);
-      const camYaw = Math.atan2(localX, Math.max(4, Math.abs(localZ))) * 0.55;
-      this.spriteMesh.rotation.y = THREE.MathUtils.clamp(camYaw, -0.55, 0.55);
+    // Spin wheels & steer front wheels
+    for (const w of this.model.wheels) {
+      w.rotation.x -= state.speed * dt * 0.85;
+    }
+    for (const fp of this.model.frontPivots) {
+      fp.rotation.y = -state.steerVisual * 0.42;
+    }
+
+    // Driver head look-into-turn & lively ear wind-flutter
+    if (this.model.driverHead) {
+      this.model.driverHead.rotation.y = -state.steerVisual * 0.35;
+      this.model.driverHead.rotation.z = -state.steerVisual * 0.08;
+      this.model.driverHead.position.y =
+        (this.cfg.id === 'momo' ? 0.64 : this.cfg.id === 'anan' ? 0.62 : 0.61) +
+        Math.sin(time * 18) * Math.min(0.018, state.speed * 0.0002);
+    }
+    if (this.model.driverEars) {
+      const speedRatio = Math.min(1, state.speed / 95);
+      for (let i = 0; i < this.model.driverEars.length; i++) {
+        const ear = this.model.driverEars[i];
+        ear.rotation.x = speedRatio * 0.25 + Math.sin(time * 22 + i) * 0.08 * speedRatio;
+      }
+    }
+
+    // Brake light brightness when drifting or slowing down
+    const braking = state.drifting || state.speed < 25;
+    const brakeHex = braking ? 0xff6b6b : 0xdc2626;
+    for (const bl of this.model.brakeLights) {
+      bl.color.setHex(brakeHex);
     }
 
     // Shield bubble animation
@@ -268,11 +274,15 @@ export class RacerVisual {
       this.ultRing.scale.set(s, s, 1);
     }
 
-    const showGhosts = ultOn && this.cfg.id === 'achou';
-    for (let i = 0; i < this.ghosts.length; i++) {
-      this.ghosts[i].visible = showGhosts;
-      if (showGhosts) {
-        this.ghosts[i].material.opacity = 0.42 - i * 0.15 + Math.sin(time * 24 + i) * 0.08;
+    const showRings = ultOn && this.cfg.id === 'achou';
+    for (let i = 0; i < this.sonicRings.length; i++) {
+      const ring = this.sonicRings[i];
+      ring.visible = showRings;
+      if (showRings) {
+        const wave = ((time * 3.5 + i * 0.33) % 1);
+        ring.position.z = 0.8 + wave * 2.4;
+        ring.scale.setScalar(0.95 + wave * 0.4);
+        ring.material.opacity = (1 - wave) * 0.72;
       }
     }
 

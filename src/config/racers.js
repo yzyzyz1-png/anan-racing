@@ -29,19 +29,19 @@ export const RACERS = [
       speedMult: 1.38
     },
     exhaustOffsets: [
-      { x: -0.78, y: 0.34, z: 0.45 },
-      { x: 0.78, y: 0.34, z: 0.45 }
+      { x: -0.70, y: 0.28, z: 2.18 },
+      { x: 0.70, y: 0.28, z: 2.18 }
     ],
     wheelOffsets: [
-      { x: -1.18, y: 0.22, z: 0.35 },
-      { x: 1.18, y: 0.22, z: 0.35 }
+      { x: -1.05, y: 0.12, z: 1.32 },
+      { x: 1.05, y: 0.12, z: 1.32 }
     ]
   },
   {
     id: 'momo',
     name: 'MOMO',
     subtitle: '加速 / 操控型',
-    carName: '青色霓虹電動超跑',
+    carName: '白色 BMW M4 雙門跑車',
     selectImg: '/assets/momo_select.png',
     rearImg: '/assets/momo_rear.png',
     aspect: 819 / 635,
@@ -67,24 +67,24 @@ export const RACERS = [
       speedMult: 1.24
     },
     exhaustOffsets: [
-      { x: -0.85, y: 0.42, z: 0.45 },
-      { x: 0.85, y: 0.42, z: 0.45 }
+      { x: -0.72, y: 0.29, z: 2.25 },
+      { x: 0.72, y: 0.29, z: 2.25 }
     ],
     wheelOffsets: [
-      { x: -1.15, y: 0.22, z: 0.35 },
-      { x: 1.15, y: 0.22, z: 0.35 }
+      { x: -1.05, y: 0.12, z: 1.32 },
+      { x: 1.05, y: 0.12, z: 1.32 }
     ]
   },
   {
     id: 'anan',
     name: '安安',
     subtitle: '平衡 / 推進型',
-    carName: '英倫經典長車頭 GT 敞篷',
+    carName: '橘色 Supra MK4 渦輪跑車',
     selectImg: '/assets/anan_select.png',
     rearImg: '/assets/anan_rear.png',
     aspect: 734 / 671,
-    color: '#f59e0b',
-    accent: '#dc2626',
+    color: '#ff6b00',
+    accent: '#fbbf24',
     stats: {
       topSpeed: 90,
       accel: 88,
@@ -105,12 +105,12 @@ export const RACERS = [
       speedMult: 1.30
     },
     exhaustOffsets: [
-      { x: -0.72, y: 0.32, z: 0.45 },
-      { x: 0.72, y: 0.32, z: 0.45 }
+      { x: -0.74, y: 0.29, z: 2.24 },
+      { x: 0.74, y: 0.29, z: 2.24 }
     ],
     wheelOffsets: [
-      { x: -1.12, y: 0.22, z: 0.35 },
-      { x: 1.12, y: 0.22, z: 0.35 }
+      { x: -1.05, y: 0.12, z: 1.32 },
+      { x: 1.05, y: 0.12, z: 1.32 }
     ]
   }
 ];

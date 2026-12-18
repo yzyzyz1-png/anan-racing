@@ -416,7 +416,10 @@ html, body {
   border-radius: 10px;
 }
 
-.card-art img {
+.card-art img,
+.card-art canvas {
+  width: 100%;
+  height: 100%;
   max-width: 100%;
   max-height: clamp(72px, 11.6vh, 106px);
   object-fit: contain;
@@ -998,9 +1001,10 @@ body.touch-active #minimap-canvas {
   align-items: center;
 }
 
-.podium-art img {
-  max-width: min(220px, 28vw);
-  max-height: clamp(84px, 18vh, 155px);
+.podium-art img,
+.podium-art canvas {
+  max-width: min(240px, 30vw);
+  max-height: clamp(88px, 19vh, 160px);
   object-fit: contain;
   filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.6));
 }
@@ -1086,7 +1090,8 @@ body.touch-active #minimap-canvas {
     height: 112px;
   }
 
-  .card-art img {
+  .card-art img,
+  .card-art canvas {
     max-height: 104px;
   }
 

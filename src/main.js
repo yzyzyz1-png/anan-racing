@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import './style.css';
 import { RACERS, TOTAL_LAPS } from './config/racers.js';
 import { TRACKS, getTrackConfig } from './config/tracks.js';
@@ -10,6 +11,7 @@ import { createRacerState, RaceSimulator } from './game/RacerController.js';
 import { SoundEngine } from './audio/SoundEngine.js';
 import { Minimap } from './ui/Minimap.js';
 import { GameUI } from './ui/HUD.js';
+import { RacerPreview3D } from './ui/RacerPreview3D.js';
 import { MultiplayerClient } from './net/MultiplayerClient.js';
 
 // Runtime error telemetry for automated verification
@@ -38,11 +40,17 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 
 const scene = new THREE.Scene();
+const pmremGen = new THREE.PMREMGenerator(renderer);
+scene.environment = pmremGen.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.65;
+pmremGen.dispose();
+
 const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.4, 2800);
 
 const textureLoader = new THREE.TextureLoader();
 const particles = new ParticleSystem(scene);
 const audio = new SoundEngine();
+const preview3D = new RacerPreview3D();
 
 const ensureAudioUnlock = () => {
   if (audio.needsUnlock()) {
@@ -456,6 +464,7 @@ ui = new GameUI({
     }
   },
   onToggleMute: () => audio.toggleMute(),
+  onRenderPodium: (el) => preview3D.renderPodiumCanvases(el),
   onRestart: () => {
     if (isMultiplayerRace && mp.room) {
       if (mp.isHost()) mp.startRace();
@@ -695,7 +704,9 @@ function tick(now) {
 
   const player = racers.find((r) => r.isPlayer);
 
-  if (phase === 'countdown' && player) {
+  if (phase === 'select') {
+    preview3D.renderSelectCards(elapsed, ui.selectedRacerId);
+  } else if (phase === 'countdown' && player) {
     countdownTimer = Math.max(0, 3.2 - (now - countdownStartMs) / 1000);
     const countInt = Math.ceil(countdownTimer);
     if (countInt !== lastCountInt && countInt >= 1 && countInt <= 3) {

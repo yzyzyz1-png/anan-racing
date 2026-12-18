@@ -267,7 +267,7 @@ export class GameUI {
           <span class="car-tag">${r.carName}</span>
         </div>
         <div class="card-art">
-          <img src="${r.selectImg}" alt="${r.name}" />
+          <canvas class="racer-3d-canvas" data-preview-id="${r.id}" width="440" height="240" aria-label="${r.name}"></canvas>
         </div>
         <div class="stat-list">
           ${this._statBar('極速', r.stats.topSpeed)}
@@ -473,7 +473,7 @@ export class GameUI {
       const titleName = entry.displayName && !entry.isAI ? `${entry.displayName} • ${entry.cfg.name}` : entry.cfg.name;
       col.innerHTML = `
         <div class="podium-art">
-          <img src="${entry.cfg.selectImg}" alt="${entry.cfg.name}" />
+          <canvas class="podium-3d-canvas" data-preview-id="${entry.cfg.id}" width="320" height="200" aria-label="${entry.cfg.name}"></canvas>
         </div>
         <div class="podium-pedestal">
           <div class="podium-medal">${medals[entry.rank]}</div>
@@ -483,5 +483,6 @@ export class GameUI {
       `;
       this.podiumListEl.appendChild(col);
     }
+    this.callbacks.onRenderPodium?.(this.podiumListEl);
   }
 }
