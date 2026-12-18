@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>ANAN RACING：安安極速大獎賽</title>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="speed-lines"></div>
+
+  <!-- Character Selection Overlay -->
+  <div id="select-screen" class="overlay-screen">
+    <div class="logo-wrap">
+      <img src="/assets/game_logo.png" alt="ANAN RACING 安安極速大獎賽" />
+      <div class="mode-switch-row">
+        <div class="mode-tabs" role="tablist">
+          <button id="mode-solo-btn" class="mode-tab selected" type="button">單人對戰</button>
+          <button id="mode-multi-btn" class="mode-tab" type="button">🌐 多人連線 (2~3人)</button>
+        </div>
+        <div class="logo-sub" id="select-track-desc">3 圈競速大獎賽 • 選擇賽道與車手</div>
+      </div>
+    </div>
+
+    <!-- Multiplayer Lobby Panel (shown only in Multi mode) -->
+    <div id="multiplayer-panel" class="mp-panel hidden">
+      <div id="mp-lobby-controls" class="mp-row">
+        <input id="mp-name-input" class="mp-input" type="text" maxlength="10" placeholder="輸入暱稱" value="毛孩車手" />
+        <button id="mp-create-btn" class="mp-btn mp-create" type="button">建立房間</button>
+        <input id="mp-code-input" class="mp-input mp-code-input" type="text" maxlength="4" placeholder="房號" />
+        <button id="mp-join-btn" class="mp-btn" type="button">加入</button>
+        <span id="mp-conn-badge" class="mp-badge">連線中…</span>
+      </div>
+      <div id="mp-public-rooms" class="mp-rooms-list"></div>
+
+      <div id="mp-room-box" class="mp-room-box hidden">
+        <div class="mp-room-header">
+          <span>房號：<strong id="mp-room-code">----</strong></span>
+          <button id="mp-copy-btn" class="mp-btn mp-sm" type="button">複製邀請連結</button>
+          <button id="mp-leave-btn" class="mp-btn mp-sm mp-danger" type="button">離開房間</button>
+        </div>
+        <div id="mp-members-list" class="mp-members-list"></div>
+      </div>
+      <div id="mp-error-msg" class="mp-error hidden"></div>
+    </div>
+
+    <div id="track-selector" aria-label="賽道選擇"></div>
+
+    <div id="racer-cards"></div>
+
+    <div class="select-footer">
+      <div class="select-actions-row">
+        <button id="start-race-btn" class="primary-btn" type="button">開始大獎賽！</button>
+        <button id="select-mute-btn" class="hud-btn select-bgm-btn" type="button">🔊 <span id="select-bgm-title">大獎賽大廳 Lounge</span></button>
+      </div>
+      <div class="controls-hint">
+        電腦：WASD/方向鍵・Space 甩尾・Shift 氮氣・E 大絕・F 道具 ｜ 手機：自動油門＋雙拇指觸控
+      </div>
+    </div>
+  </div>
+
+  <!-- Racing HUD Overlay -->
+  <div id="hud-screen" class="overlay-screen hidden">
+    <div class="hud-top">
+      <div class="hud-box rank-panel">
+        <div id="hud-rank" data-rank="1">1st</div>
+        <div class="lap-time">
+          <div id="hud-lap">LAP 1 / 3</div>
+          <div id="hud-time">00:00.00</div>
+          <div id="hud-track-name" class="hud-track-tag">夕陽海濱都會</div>
+          <div id="hud-bgm-title" class="hud-bgm-tag">🎵 夕陽海濱 Synthwave</div>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="hud-actions">
+          <button id="touch-toggle-btn" class="hud-btn" type="button">📱 觸控</button>
+          <button id="fullscreen-btn" class="hud-btn" type="button">⛶ 全螢幕</button>
+          <button id="mute-btn" class="hud-btn" type="button">🔊 音效</button>
+          <button id="restart-btn" class="hud-btn" type="button">↻ 重來</button>
+          <button id="back-select-btn" class="hud-btn" type="button">換車手</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="countdown-banner" class="hidden">3</div>
+    <div id="event-toast" class="hidden"></div>
+
+    <div class="hud-bottom">
+      <div class="hud-left-cluster">
+        <div id="item-slot" class="hud-box">
+          <img id="item-icon" class="hidden" alt="道具" />
+          <div id="item-name">無道具</div>
+        </div>
+
+        <div class="hud-box gauges-panel">
+          <div class="speed-row">
+            <span id="hud-speed">000</span>
+            <span class="speed-unit">KM/H</span>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-label">[Shift] 氮氣推進</div>
+            <div class="bar-track">
+              <div id="nitro-fill" class="nitro-fill" style="width:45%"></div>
+            </div>
+          </div>
+          <div id="skill-badge" class="bar-wrap">
+            <div id="skill-label" class="bar-label">[E] 專屬技能 (35%)</div>
+            <div class="bar-track">
+              <div id="skill-fill" class="skill-fill" style="width:35%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-box minimap-box" id="minimap-box">
+        <canvas id="minimap-canvas" width="176" height="148"></canvas>
+      </div>
+    </div>
+
+    <!-- Ergonomic Multi-touch Controls -->
+    <div id="touch-controls">
+      <div class="touch-left-zone" id="steer-pad" aria-label="滑動轉向區">
+        <button class="touch-btn touch-steer" id="btn-touch-left" data-steer="left" type="button">◀</button>
+        <button class="touch-btn touch-steer" id="btn-touch-right" data-steer="right" type="button">▶</button>
+      </div>
+
+      <div class="touch-right-zone">
+        <div class="touch-aux-row">
+          <button class="touch-btn touch-sm" id="btn-touch-brake" data-touch="brake" type="button">煞車</button>
+          <button class="touch-btn touch-sm touch-item-btn" id="btn-touch-item" data-touch="item" type="button">
+            <img id="touch-item-icon" class="hidden" alt="道具" />
+            <span id="touch-item-text">道具</span>
+          </button>
+          <button class="touch-btn touch-sm touch-skill-btn" id="btn-touch-skill" data-touch="skill" type="button">大絕</button>
+        </div>
+        <div class="touch-main-row">
+          <button class="touch-btn touch-lg touch-nitro-btn" id="btn-touch-boost" data-touch="boost" type="button">氮氣</button>
+          <button class="touch-btn touch-lg touch-drift-btn" id="btn-touch-drift" data-touch="drift" type="button">甩尾</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Podium Settlement Overlay -->
+  <div id="podium-screen" class="overlay-screen hidden">
+    <div class="podium-title">🏆 ANAN RACING 完賽頒獎台</div>
+    <div id="podium-track-sub" class="logo-sub"></div>
+    <div id="podium-list"></div>
+    <div class="podium-actions">
+      <button id="play-again-btn" class="primary-btn" type="button">再玩一次</button>
+      <button id="change-racer-btn" class="secondary-btn" type="button">重選車手</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
